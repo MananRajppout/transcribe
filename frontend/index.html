@@ -943,47 +943,125 @@ async function uploadOne(file) {
 
 // --------------------------------------------------------------------
 // TUS resumable upload to Supabase Storage
-// Supabase exposes TUS at /storage/v1/upload/resumable
+// Uses native fetch + TUS protocol directly (no library — more reliable in browsers).
+// Handles 6 MB chunks, resumes on failure, survives connection drops.
 // --------------------------------------------------------------------
-let tusModule = null;
-async function getTus() {
-    if (tusModule) return tusModule;
-    tusModule = await import("https://esm.sh/tus-js-client@4.1.0");
-    return tusModule;
-}
+const CHUNK_SIZE = 6 * 1024 * 1024;  // 6 MB — Supabase TUS chunk size requirement
 
 async function tusUpload({ file, objectPath, onProgress }) {
-    const tus = await getTus();
     const { data: { session } } = await sb.auth.getSession();
     if (!session) throw new Error("Not signed in");
 
-    return new Promise((resolve, reject) => {
-        const upload = new tus.Upload(file, {
-            endpoint: `${SUPABASE_URL}/storage/v1/upload/resumable`,
-            retryDelays: [0, 1000, 3000, 5000, 10000, 20000],
-            headers: {
-                authorization: `Bearer ${session.access_token}`,
-                'x-upsert':     'true',  // overwrite if same path (allows resume)
-            },
-            uploadDataDuringCreation: true,
-            removeFingerprintOnSuccess: true,
-            metadata: {
-                bucketName:   STORAGE_BUCKET,
-                objectName:   objectPath,
-                contentType:  file.type || 'audio/mpeg',
-                cacheControl: '3600',
-            },
-            chunkSize: 6 * 1024 * 1024,  // 6 MB chunks (Supabase requirement)
-            onError: (err) => reject(err),
-            onProgress: (sent, total) => onProgress?.(sent, total),
-            onSuccess: () => resolve(),
-        });
+    const headers = {
+        authorization:    `Bearer ${session.access_token}`,
+        'Tus-Resumable':  '1.0.0',
+    };
 
-        // Resume if there's a previous upload of this same file
-        upload.findPreviousUploads().then(prev => {
-            if (prev.length) upload.resumeFromPreviousUpload(prev[0]);
-            upload.start();
-        });
+    // Helper: encode metadata in TUS base64 format (key1 base64val1,key2 base64val2)
+    const b64 = (s) => btoa(unescape(encodeURIComponent(s)));
+    const metadata = [
+        ['bucketName',   STORAGE_BUCKET],
+        ['objectName',   objectPath],
+        ['contentType',  file.type || 'audio/mpeg'],
+        ['cacheControl', '3600'],
+    ].map(([k, v]) => `${k} ${b64(v)}`).join(',');
+
+    // ---- 1. CREATE upload (POST) — get the upload URL ----
+    const createRes = await fetch(`${SUPABASE_URL}/storage/v1/upload/resumable`, {
+        method: 'POST',
+        headers: {
+            ...headers,
+            'Content-Length':       '0',
+            'Upload-Length':        String(file.size),
+            'Upload-Metadata':      metadata,
+            'x-upsert':             'true',
+        },
+    });
+    if (!createRes.ok) {
+        const errText = await createRes.text().catch(() => '');
+        throw new Error(`TUS create failed: ${createRes.status} ${errText.slice(0, 200)}`);
+    }
+    const uploadUrl = createRes.headers.get('Location');
+    if (!uploadUrl) throw new Error('TUS create returned no Location header');
+
+    // The Location may be a relative URL — make it absolute
+    const fullUploadUrl = uploadUrl.startsWith('http')
+        ? uploadUrl
+        : `${SUPABASE_URL}${uploadUrl}`;
+
+    // ---- 2. PATCH chunks one at a time, with retry on each ----
+    let offset = 0;
+    while (offset < file.size) {
+        const end = Math.min(offset + CHUNK_SIZE, file.size);
+        const chunk = file.slice(offset, end);
+
+        let success = false;
+        let lastErr;
+        for (let attempt = 0; attempt < 5; attempt++) {
+            try {
+                // Track progress within the chunk via XHR (fetch doesn't expose upload progress)
+                const newOffset = await uploadChunk(fullUploadUrl, chunk, offset, headers, (bytesInChunk) => {
+                    onProgress?.(offset + bytesInChunk, file.size);
+                });
+                offset = newOffset;
+                success = true;
+                break;
+            } catch (err) {
+                lastErr = err;
+                // Backoff: 0, 1s, 3s, 5s, 10s
+                const delay = [0, 1000, 3000, 5000, 10000][attempt] || 10000;
+                if (delay) await new Promise(r => setTimeout(r, delay));
+
+                // Re-query offset from server in case partial upload succeeded
+                try {
+                    const head = await fetch(fullUploadUrl, {
+                        method: 'HEAD',
+                        headers,
+                    });
+                    if (head.ok) {
+                        const serverOffset = parseInt(head.headers.get('Upload-Offset') || '0', 10);
+                        if (serverOffset > offset) offset = serverOffset;
+                    }
+                } catch { /* network may still be down, will retry */ }
+            }
+        }
+
+        if (!success) {
+            throw new Error(`Chunk upload failed after retries: ${lastErr?.message || 'unknown'}`);
+        }
+    }
+
+    onProgress?.(file.size, file.size);
+}
+
+// Upload one chunk with PATCH, returning the new server offset.
+// Uses XHR for upload progress reporting (fetch can't do that).
+function uploadChunk(uploadUrl, chunk, offset, baseHeaders, onChunkProgress) {
+    return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('PATCH', uploadUrl, true);
+
+        // Set headers
+        for (const [k, v] of Object.entries(baseHeaders)) xhr.setRequestHeader(k, v);
+        xhr.setRequestHeader('Content-Type',  'application/offset+octet-stream');
+        xhr.setRequestHeader('Upload-Offset', String(offset));
+
+        xhr.upload.onprogress = (e) => {
+            if (e.lengthComputable) onChunkProgress?.(e.loaded);
+        };
+
+        xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+                const newOffset = parseInt(xhr.getResponseHeader('Upload-Offset') || '0', 10);
+                resolve(newOffset);
+            } else {
+                reject(new Error(`PATCH ${xhr.status}: ${xhr.responseText.slice(0, 200)}`));
+            }
+        };
+        xhr.onerror = () => reject(new Error('Network error'));
+        xhr.ontimeout = () => reject(new Error('Timeout'));
+
+        xhr.send(chunk);
     });
 }
 
