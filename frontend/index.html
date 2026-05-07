@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transcribe — Audio Vault</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600;9..144,800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+    --bg:        #f6f3ec;
+    --ink:       #1a1814;
+    --paper:     #fefbf3;
+    --rule:      #1a1814;
+    --accent:    #c8412c;
+    --accent-2:  #2d4a3e;
+    --muted:     #6b6557;
+    --pending:   #b8860b;
+    --success:   #2d4a3e;
+    --error:     #a23a2a;
+    --grid:      rgba(26, 24, 20, 0.06);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+    background: var(--bg); color: var(--ink);
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 16px; line-height: 1.55; min-height: 100vh;
+    background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 32px 32px;
+}
+.app { max-width: 1400px; margin: 0 auto; padding: 24px 32px 80px; }
+
+/* HEADER */
+header.masthead {
+    border-bottom: 2px solid var(--rule); padding-bottom: 16px; margin-bottom: 24px;
+    display: flex; justify-content: space-between; align-items: flex-end;
+    gap: 24px; flex-wrap: wrap;
+}
+.brand {
+    font-family: 'Fraunces', serif; font-weight: 800;
+    font-size: clamp(32px, 4.5vw, 48px); line-height: 0.95;
+    letter-spacing: -0.02em; font-style: italic;
+}
+.brand .acc { color: var(--accent); font-style: normal; }
+.tagline {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.15em;
+    color: var(--muted); margin-top: 6px;
+}
+.headline-meta {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--muted); text-align: right; line-height: 1.6;
+}
+.headline-meta b { color: var(--ink); font-weight: 700; }
+
+/* AUTH */
+.auth-card {
+    max-width: 420px; margin: 80px auto;
+    background: var(--paper); border: 2px solid var(--rule);
+    padding: 36px; box-shadow: 8px 8px 0 var(--rule);
+}
+.auth-card h2 { font-size: 32px; font-weight: 800; font-style: italic; margin-bottom: 8px; }
+.auth-card p { color: var(--muted); margin-bottom: 24px; font-size: 15px; }
+.auth-tabs { display: flex; gap: 0; margin-bottom: 24px; border-bottom: 1px solid var(--rule); }
+.auth-tab {
+    flex: 1; padding: 12px; background: none; border: none;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    text-transform: uppercase; letter-spacing: 0.12em; cursor: pointer;
+    color: var(--muted); border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+}
+.auth-tab.active { color: var(--ink); border-bottom-color: var(--accent); }
+
+/* INPUTS */
+.field { margin-bottom: 14px; }
+.field label {
+    display: block; font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.15em;
+    color: var(--muted); margin-bottom: 6px;
+}
+input[type="email"], input[type="password"], input[type="text"], textarea {
+    width: 100%; padding: 11px 14px;
+    background: var(--bg); border: 1.5px solid var(--rule);
+    font-family: 'JetBrains Mono', monospace; font-size: 14px;
+    color: var(--ink); outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    resize: vertical;
+}
+textarea { font-family: 'Fraunces', serif; font-size: 15px; line-height: 1.6; min-height: 70px; }
+input:focus, textarea:focus { border-color: var(--accent); box-shadow: 3px 3px 0 var(--accent); }
+
+/* BUTTONS */
+.btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 10px 16px;
+    background: var(--ink); color: var(--paper);
+    border: 1.5px solid var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 500;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    cursor: pointer; user-select: none;
+    transition: transform 0.1s, box-shadow 0.1s;
+}
+.btn:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--accent); }
+.btn:active { transform: translate(0, 0); box-shadow: none; }
+.btn.full { width: 100%; justify-content: center; padding: 13px; font-size: 12px; }
+.btn.ghost { background: transparent; color: var(--ink); }
+.btn.ghost:hover { box-shadow: 4px 4px 0 var(--ink); }
+.btn.danger { border-color: var(--error); color: var(--error); background: transparent; }
+.btn.danger:hover { box-shadow: 4px 4px 0 var(--error); }
+.btn.sm { padding: 6px 11px; font-size: 10px; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+/* MAIN LAYOUT — three columns: folders sidebar, list, main */
+.layout {
+    display: grid; grid-template-columns: 220px 360px 1fr;
+    gap: 22px; align-items: start;
+}
+@media (max-width: 1100px) { .layout { grid-template-columns: 200px 1fr; } .col-list { display: none; } }
+@media (max-width: 760px)  { .layout { grid-template-columns: 1fr; } .col-folders { display: none; } }
+
+.card {
+    background: var(--paper); border: 2px solid var(--rule);
+    padding: 18px;
+}
+.card + .card { margin-top: 14px; }
+.card h3 { font-size: 19px; font-weight: 800; font-style: italic; margin-bottom: 4px; }
+.card .sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; text-transform: uppercase;
+    letter-spacing: 0.15em; color: var(--muted);
+    margin-bottom: 14px;
+}
+
+/* FOLDERS SIDEBAR */
+.folder-list { display: flex; flex-direction: column; gap: 0; }
+.folder-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 10px; background: var(--bg);
+    border: 1px solid var(--rule); border-bottom: none;
+    cursor: pointer; transition: background 0.1s;
+    font-size: 13px;
+}
+.folder-row:last-of-type { border-bottom: 1px solid var(--rule); }
+.folder-row:hover { background: var(--paper); }
+.folder-row.active { background: var(--ink); color: var(--paper); }
+.folder-row.active .count { color: var(--paper); opacity: 0.7; }
+.folder-row .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent); flex-shrink: 0;
+}
+.folder-row .name { flex: 1; font-family: 'Fraunces', serif; font-weight: 600; }
+.folder-row .count {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    color: var(--muted); letter-spacing: 0.06em;
+}
+.folder-row .x {
+    font-family: 'JetBrains Mono', monospace; font-size: 14px;
+    color: var(--muted); padding: 0 4px; opacity: 0;
+}
+.folder-row:hover .x { opacity: 1; }
+.folder-row .x:hover { color: var(--error); }
+.folder-row.active .x { color: rgba(254, 251, 243, 0.6); }
+
+.new-folder-row {
+    display: flex; gap: 4px; padding-top: 10px;
+}
+.new-folder-row input { font-size: 12px; padding: 8px 10px; }
+.new-folder-row .btn { padding: 4px 10px; font-size: 9px; }
+
+/* DROPZONE */
+.dropzone {
+    border: 2px dashed var(--rule);
+    padding: 22px 16px;
+    text-align: center; background: var(--bg);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    display: block;
+}
+.dropzone:hover, .dropzone.drag {
+    background: var(--paper); border-color: var(--accent);
+}
+.dropzone svg { width: 32px; height: 32px; stroke: var(--ink); margin-bottom: 6px; }
+.dropzone p { font-size: 13px; }
+.dropzone strong { color: var(--accent); font-style: italic; }
+.dropzone .hint {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.1em;
+    margin-top: 4px;
+}
+
+.upload-list { margin-top: 12px; }
+.upload-item {
+    background: var(--bg); border: 1px solid var(--rule);
+    padding: 10px 12px; margin-bottom: 6px; font-size: 12px;
+}
+.upload-item .top {
+    display: flex; justify-content: space-between; align-items: center;
+}
+.upload-item .name {
+    flex: 1; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; padding-right: 8px;
+}
+.upload-item .pct {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--accent); font-weight: 700;
+}
+.upload-item .speed {
+    font-family: 'JetBrains Mono', monospace; font-size: 9px;
+    color: var(--muted); margin-top: 4px; letter-spacing: 0.05em;
+}
+.upload-bar {
+    height: 3px; background: var(--rule); margin-top: 6px;
+    position: relative; overflow: hidden;
+}
+.upload-bar::after {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+    background: var(--accent); width: var(--p, 0%);
+    transition: width 0.2s;
+}
+
+/* STATS */
+.stats {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+}
+.stat {
+    background: var(--bg); border: 1px solid var(--rule); padding: 10px;
+}
+.stat .label {
+    font-family: 'JetBrains Mono', monospace; font-size: 9px;
+    text-transform: uppercase; letter-spacing: 0.15em; color: var(--muted);
+}
+.stat .value {
+    font-size: 21px; font-weight: 800; font-style: italic; margin-top: 2px;
+}
+.stat .value .unit {
+    font-size: 11px; font-weight: 400; color: var(--muted); font-style: normal;
+}
+
+/* HISTORY HEAD (middle column) */
+.history-head {
+    display: flex; flex-direction: column;
+    margin-bottom: 12px; gap: 8px;
+}
+.history-head h2 { font-size: 24px; font-weight: 800; font-style: italic; }
+.history-head .breadcrumb {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em;
+}
+.history-head .breadcrumb b { color: var(--ink); }
+
+.search-wrap { position: relative; }
+.search-wrap svg {
+    position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+    width: 14px; height: 14px; stroke: var(--muted); pointer-events: none;
+}
+.search-wrap input { padding-left: 32px; background: var(--paper); font-size: 13px; }
+
+.filters { display: flex; gap: 4px; margin-bottom: 10px; flex-wrap: wrap; }
+.filter-chip {
+    padding: 4px 10px; background: transparent; border: 1px solid var(--rule);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em;
+    cursor: pointer;
+}
+.filter-chip.active { background: var(--ink); color: var(--paper); }
+
+/* JOB ROW */
+.jobs { display: flex; flex-direction: column; }
+.job-row {
+    background: var(--paper); border: 1.5px solid var(--rule);
+    border-bottom: none; padding: 12px 14px;
+    cursor: pointer; transition: background 0.1s;
+    display: grid; grid-template-columns: 1fr auto;
+    gap: 8px; align-items: start;
+}
+.job-row:last-child { border-bottom: 1.5px solid var(--rule); }
+.job-row:hover { background: var(--bg); }
+.job-row.selected { background: var(--ink); color: var(--paper); }
+.job-row.selected .meta, .job-row.selected .filename-sub { color: rgba(254, 251, 243, 0.75); }
+
+.job-row .filename {
+    font-size: 15px; font-weight: 600; line-height: 1.3;
+    overflow: hidden; text-overflow: ellipsis; display: -webkit-box;
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.job-row .meta {
+    font-family: 'JetBrains Mono', monospace; font-size: 9px;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--muted); margin-top: 3px;
+    display: flex; gap: 8px; flex-wrap: wrap;
+}
+.job-row .stage-line {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    color: var(--accent); margin-top: 4px;
+}
+.match-snippet {
+    margin-top: 6px; padding: 6px 8px;
+    background: var(--bg); border-left: 2px solid var(--accent);
+    font-size: 12px; line-height: 1.5;
+    font-family: 'Fraunces', serif; font-style: italic;
+}
+.match-snippet mark {
+    background: var(--accent); color: var(--paper);
+    padding: 0 2px; font-style: normal;
+}
+.tag-list { margin-top: 4px; display: flex; gap: 3px; flex-wrap: wrap; }
+.tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px; text-transform: uppercase; letter-spacing: 0.05em;
+    padding: 1px 7px; background: var(--accent-2); color: var(--paper);
+    border-radius: 999px;
+}
+.status-pill {
+    display: inline-block; padding: 3px 7px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.12em;
+    border: 1px solid; white-space: nowrap;
+}
+.status-pending      { color: var(--pending); border-color: var(--pending); }
+.status-analyzing    { color: var(--accent); border-color: var(--accent); animation: pulse 1.5s ease-in-out infinite; }
+.status-chunking     { color: var(--accent); border-color: var(--accent); animation: pulse 1.5s ease-in-out infinite; }
+.status-transcribing { color: var(--accent); border-color: var(--accent); animation: pulse 1.5s ease-in-out infinite; }
+.status-stitching    { color: var(--accent); border-color: var(--accent); animation: pulse 1.5s ease-in-out infinite; }
+.status-completed    { background: var(--success); color: var(--paper); border-color: var(--success); }
+.status-failed       { color: var(--error); border-color: var(--error); }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+.progress-mini {
+    height: 2px; background: var(--rule); margin-top: 6px;
+    grid-column: 1 / -1; position: relative; overflow: hidden;
+}
+.progress-mini::after {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+    background: var(--accent); width: var(--p, 0%);
+    transition: width 0.4s;
+}
+
+/* MAIN COLUMN — DETAIL VIEW */
+.detail-pane {
+    background: var(--paper); border: 2px solid var(--rule);
+    padding: 24px 26px; min-height: 400px;
+}
+.detail-pane.empty {
+    text-align: center; color: var(--muted);
+    padding: 80px 30px; background: var(--bg);
+    border: 2px dashed var(--rule);
+    font-style: italic;
+}
+.title-edit {
+    font-size: 24px; font-weight: 800; font-style: italic;
+    width: 100%; padding: 4px 6px;
+    border: 1.5px solid var(--rule); background: var(--bg);
+    font-family: 'Fraunces', serif; margin-bottom: 6px;
+    word-break: break-word;
+}
+.detail-meta {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted);
+    margin-bottom: 14px;
+    display: flex; gap: 14px; flex-wrap: wrap; align-items: center;
+}
+.detail-actions {
+    display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap;
+    padding-bottom: 14px; border-bottom: 1px solid var(--rule);
+}
+
+/* FOLDER SELECTOR IN DETAIL */
+.folder-select {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--bg); border: 1px solid var(--rule);
+    padding: 4px 10px; cursor: pointer;
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    position: relative;
+}
+.folder-select:hover { background: var(--paper); }
+.folder-popup {
+    position: absolute; top: calc(100% + 4px); left: 0;
+    background: var(--paper); border: 1.5px solid var(--rule);
+    box-shadow: 4px 4px 0 var(--rule);
+    z-index: 50; min-width: 200px;
+    max-height: 280px; overflow-y: auto;
+}
+.folder-popup .item {
+    padding: 8px 12px; cursor: pointer; font-size: 12px;
+    border-bottom: 1px solid rgba(26,24,20,0.1);
+}
+.folder-popup .item:last-child { border-bottom: none; }
+.folder-popup .item:hover { background: var(--bg); }
+
+/* AUDIO PLAYER */
+.audio-bar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px; background: var(--bg);
+    border: 1px solid var(--rule); margin-bottom: 14px;
+    flex-wrap: wrap;
+}
+.audio-bar .play-btn {
+    width: 38px; height: 38px;
+    background: var(--ink); color: var(--paper);
+    border: none; cursor: pointer;
+    font-size: 14px; font-family: 'JetBrains Mono', monospace;
+    flex-shrink: 0;
+}
+.audio-bar .play-btn:hover { background: var(--accent); }
+.audio-bar .timecode {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--ink); white-space: nowrap;
+}
+.audio-bar .scrub {
+    flex: 1; min-width: 100px; height: 4px;
+    background: var(--rule); position: relative; cursor: pointer;
+}
+.audio-bar .scrub-fill {
+    position: absolute; left: 0; top: 0; bottom: 0;
+    background: var(--accent); width: var(--p, 0%);
+}
+.audio-bar .speed-btn {
+    background: transparent; border: 1px solid var(--rule);
+    padding: 4px 8px; cursor: pointer;
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    text-transform: uppercase;
+}
+.audio-bar .speed-btn:hover { background: var(--paper); }
+
+/* TRANSCRIPT */
+.transcript-search { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; }
+.transcript-search input {
+    flex: 1; padding: 7px 10px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    background: var(--bg); border: 1.5px solid var(--rule);
+}
+.transcript-search .match-count {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    color: var(--muted); white-space: nowrap; min-width: 70px;
+}
+.transcript-search .nav-btn {
+    width: 28px; height: 28px;
+    background: transparent; border: 1.5px solid var(--rule);
+    cursor: pointer; font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+}
+.transcript-search .nav-btn:hover { background: var(--bg); }
+
+.transcript {
+    font-family: 'Fraunces', serif;
+    font-size: 16px; line-height: 1.7;
+    max-height: 50vh; overflow-y: auto;
+    padding: 16px 18px;
+    border: 1px solid var(--rule); background: var(--bg);
+}
+.transcript .word {
+    cursor: pointer; padding: 0 1px;
+    transition: background 0.12s;
+}
+.transcript .word:hover { background: rgba(200, 65, 44, 0.15); }
+.transcript .word.playing {
+    background: var(--accent); color: var(--paper);
+}
+.transcript mark {
+    background: rgba(200, 65, 44, 0.25); color: var(--ink);
+    padding: 0 2px;
+}
+.transcript mark.current {
+    background: var(--accent); color: var(--paper);
+}
+
+.meta-edit { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.tag-input-row {
+    display: flex; gap: 5px; align-items: center; flex-wrap: wrap;
+    padding: 7px 9px;
+    background: var(--bg); border: 1.5px solid var(--rule);
+}
+.tag-input-row input {
+    flex: 1; min-width: 100px; padding: 3px 5px;
+    border: none; background: transparent;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+}
+.tag-input-row input:focus { box-shadow: none; }
+.tag-input-row .tag {
+    cursor: pointer; background: var(--accent-2); color: var(--paper);
+}
+.tag-input-row .tag:hover { background: var(--error); }
+
+.empty-detail {
+    padding: 32px; text-align: center; color: var(--muted);
+    font-style: italic;
+    border: 1px dashed var(--rule); background: var(--bg);
+}
+.empty-detail strong { color: var(--error); }
+
+/* TOAST */
+.toast {
+    position: fixed; bottom: 22px; right: 22px;
+    background: var(--ink); color: var(--paper);
+    padding: 11px 16px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    border-left: 3px solid var(--accent); z-index: 200;
+    animation: slideIn 0.2s ease-out; max-width: 320px;
+}
+.toast.error { border-left-color: var(--error); }
+.toast.success { border-left-color: var(--success); }
+@keyframes slideIn { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+.empty {
+    padding: 50px 20px; text-align: center;
+    background: var(--paper); border: 2px dashed var(--rule);
+}
+.empty h3 { font-size: 19px; font-weight: 800; font-style: italic; margin-bottom: 6px; }
+.empty p { color: var(--muted); font-size: 14px; }
+
+.user-chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.12em; color: var(--muted);
+    display: flex; align-items: center; gap: 10px;
+    justify-content: flex-end;
+}
+.user-chip a { color: var(--accent); cursor: pointer; text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<!-- Load runtime config (Supabase URL, anon key, bucket name) -->
+<script src="config.js"></script>
+
+<!-- AUTH -->
+<div id="authView" class="app" style="display:none">
+    <div class="auth-card">
+        <h2>Transcribe.</h2>
+        <p>Sign in to your audio vault.</p>
+        <div class="auth-tabs">
+            <button class="auth-tab active" data-mode="signin">Sign in</button>
+            <button class="auth-tab" data-mode="signup">Sign up</button>
+        </div>
+        <div class="field">
+            <label>Email</label>
+            <input type="email" id="authEmail" placeholder="you@example.com" autocomplete="email">
+        </div>
+        <div class="field">
+            <label>Password</label>
+            <input type="password" id="authPassword" placeholder="••••••••" autocomplete="current-password">
+        </div>
+        <button class="btn full" id="authBtn">Sign in →</button>
+        <p style="margin-top:14px;font-size:13px;color:var(--muted)" id="authNote"></p>
+    </div>
+</div>
+
+<!-- MAIN -->
+<div id="mainView" class="app" style="display:none">
+    <header class="masthead">
+        <div>
+            <div class="brand">Trans<span class="acc">·</span>cribe</div>
+            <div class="tagline">Audio archive · Resumable uploads · Word-level search</div>
+        </div>
+        <div class="headline-meta">
+            <div id="todayDate"></div>
+            <div class="user-chip">
+                <span id="userEmail"></span>
+                <a id="signOutBtn">Sign out</a>
+            </div>
+        </div>
+    </header>
+
+    <div class="layout">
+
+        <!-- COL 1: FOLDERS -->
+        <aside class="col-folders">
+            <div class="card">
+                <h3>Folders</h3>
+                <div class="sub">Drag jobs into folders</div>
+
+                <div class="folder-list" id="folderList">
+                    <!-- All -->
+                </div>
+
+                <div class="new-folder-row">
+                    <input type="text" id="newFolderName" placeholder="New folder name…" maxlength="40">
+                    <button class="btn sm" id="newFolderBtn">Add</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Vault stats</h3>
+                <div class="sub">Lifetime totals</div>
+                <div class="stats">
+                    <div class="stat"><div class="label">Files</div><div class="value" id="statFiles">—</div></div>
+                    <div class="stat"><div class="label">Hours</div><div class="value" id="statHours">—</div></div>
+                    <div class="stat"><div class="label">Storage</div><div class="value" id="statGB">—</div></div>
+                    <div class="stat"><div class="label">Cost</div><div class="value" id="statCost">—</div></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- COL 2: LIST -->
+        <main class="col-list">
+            <div class="card" style="margin-bottom: 14px;">
+                <h3>Upload</h3>
+                <div class="sub">mp3 · wav · m4a · mp4 · webm · amr · up to 5 GB</div>
+                <label class="dropzone" id="dropzone">
+                    <input type="file" id="fileInput" accept="audio/*,video/*" multiple style="display:none">
+                    <svg fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                        <path d="M12 17V3m0 0l-4 4m4-4l4 4M5 21h14"/>
+                    </svg>
+                    <p>Drop audio or <strong>click to browse</strong></p>
+                    <div class="hint">Resumable — survives connection drops</div>
+                </label>
+                <div class="upload-list" id="uploadList"></div>
+            </div>
+
+            <div class="history-head">
+                <h2 id="folderHeading">All recordings</h2>
+                <div class="breadcrumb"><b id="filteredCount">0</b> items</div>
+                <div class="search-wrap">
+                    <svg fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                        <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>
+                    </svg>
+                    <input type="text" id="searchInput" placeholder="Search filename, transcript, notes, tags…">
+                </div>
+            </div>
+
+            <div class="filters" id="filters">
+                <button class="filter-chip active" data-filter="all">All</button>
+                <button class="filter-chip" data-filter="active">Active</button>
+                <button class="filter-chip" data-filter="completed">Completed</button>
+                <button class="filter-chip" data-filter="failed">Failed</button>
+            </div>
+
+            <div class="jobs" id="jobsList"></div>
+        </main>
+
+        <!-- COL 3: DETAIL -->
+        <section>
+            <div class="detail-pane empty" id="detailPane">
+                <p>Select a transcript to view, edit, and play.</p>
+            </div>
+        </section>
+    </div>
+</div>
+
+<div id="toastHost"></div>
+
+<!-- ============================================================ -->
+<!-- APP LOGIC                                                    -->
+<!-- ============================================================ -->
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+
+const SUPABASE_URL      = window.SUPABASE_URL      || "https://YOUR_PROJECT.supabase.co";
+const SUPABASE_ANON_KEY = window.SUPABASE_ANON_KEY || "YOUR_ANON_KEY";
+const STORAGE_BUCKET    = window.STORAGE_BUCKET    || "transcribe";
+
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+document.getElementById("todayDate").innerHTML =
+    `<b>${new Date().toLocaleDateString("en-US", { weekday:"long", month:"long", day:"numeric" })}</b>`;
+
+function toast(msg, kind = "") {
+    const t = document.createElement("div");
+    t.className = "toast " + kind;
+    t.textContent = msg;
+    document.getElementById("toastHost").appendChild(t);
+    setTimeout(() => t.remove(), 3500);
+}
+
+// ====================================================================
+// AUTH
+// ====================================================================
+const authView = document.getElementById("authView");
+const mainView = document.getElementById("mainView");
+let authMode = "signin";
+
+document.querySelectorAll(".auth-tab").forEach(b => {
+    b.onclick = () => {
+        authMode = b.dataset.mode;
+        document.querySelectorAll(".auth-tab").forEach(x => x.classList.toggle("active", x === b));
+        document.getElementById("authBtn").textContent = authMode === "signin" ? "Sign in →" : "Create account →";
+        document.getElementById("authNote").textContent = authMode === "signup"
+            ? "After sign-up, check your email to confirm (or disable email confirmation in Supabase Auth settings)."
+            : "";
+    };
+});
+
+document.getElementById("authBtn").onclick = async () => {
+    const email    = document.getElementById("authEmail").value.trim();
+    const password = document.getElementById("authPassword").value;
+    if (!email || !password) return toast("Fill both fields", "error");
+
+    const fn = authMode === "signin" ? sb.auth.signInWithPassword : sb.auth.signUp;
+    const { error } = await fn.call(sb.auth, { email, password });
+    if (error) return toast(error.message, "error");
+    if (authMode === "signup") toast("Check your email to confirm", "success");
+    else boot();
+};
+document.getElementById("signOutBtn").onclick = async () => {
+    await sb.auth.signOut();
+    location.reload();
+};
+
+// ====================================================================
+// BOOT
+// ====================================================================
+let currentUser = null;
+
+async function boot() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) {
+        authView.style.display = "block";
+        mainView.style.display = "none";
+        return;
+    }
+    currentUser = session.user;
+    document.getElementById("userEmail").textContent = currentUser.email;
+    authView.style.display = "none";
+    mainView.style.display = "block";
+
+    await loadFolders();
+    await loadJobs();
+    await loadStats();
+    subscribeRealtime();
+}
+boot();
+
+// ====================================================================
+// FOLDERS
+// ====================================================================
+let folders = [];
+let activeFolderId = null;     // null = "All", "unfiled" = no folder, uuid = specific
+
+async function loadFolders() {
+    const { data } = await sb
+        .from("folders")
+        .select("*")
+        .order("name", { ascending: true });
+    folders = data || [];
+    renderFolders();
+}
+
+function renderFolders() {
+    const list = document.getElementById("folderList");
+    const counts = { all: allJobs.length, unfiled: allJobs.filter(j => !j.folder_id).length };
+    folders.forEach(f => {
+        counts[f.id] = allJobs.filter(j => j.folder_id === f.id).length;
+    });
+
+    let html = `
+    <div class="folder-row ${activeFolderId === null ? 'active' : ''}" data-id="all">
+        <div class="dot" style="background:var(--ink)"></div>
+        <span class="name">All recordings</span>
+        <span class="count">${counts.all}</span>
+    </div>
+    <div class="folder-row ${activeFolderId === 'unfiled' ? 'active' : ''}" data-id="unfiled">
+        <div class="dot" style="background:var(--muted)"></div>
+        <span class="name">Unfiled</span>
+        <span class="count">${counts.unfiled}</span>
+    </div>`;
+    folders.forEach(f => {
+        html += `
+        <div class="folder-row ${activeFolderId === f.id ? 'active' : ''}" data-id="${f.id}">
+            <div class="dot" style="background:${f.color}"></div>
+            <span class="name">${escapeHTML(f.name)}</span>
+            <span class="count">${counts[f.id] || 0}</span>
+            <span class="x" data-del="${f.id}" title="Delete folder">×</span>
+        </div>`;
+    });
+    list.innerHTML = html;
+
+    // Wire clicks
+    list.querySelectorAll(".folder-row").forEach(el => {
+        el.onclick = (e) => {
+            // Delete?
+            const del = e.target.dataset.del;
+            if (del) {
+                e.stopPropagation();
+                deleteFolder(del);
+                return;
+            }
+            const id = el.dataset.id;
+            activeFolderId = id === "all" ? null : id;
+            renderFolders();
+            renderJobs();
+            updateFolderHeading();
+        };
+    });
+}
+
+async function deleteFolder(id) {
+    const f = folders.find(x => x.id === id);
+    if (!f) return;
+    if (!confirm(`Delete folder "${f.name}"? Jobs in it will become unfiled.`)) return;
+    const { error } = await sb.from("folders").delete().eq("id", id);
+    if (error) { toast(error.message, "error"); return; }
+    if (activeFolderId === id) activeFolderId = null;
+    toast("Folder deleted");
+    loadFolders();
+    loadJobs();
+}
+
+document.getElementById("newFolderBtn").onclick = createFolder;
+document.getElementById("newFolderName").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); createFolder(); }
+});
+async function createFolder() {
+    const input = document.getElementById("newFolderName");
+    const name = input.value.trim();
+    if (!name) return;
+
+    // Random nice color from a palette
+    const palette = ['#c8412c','#2d4a3e','#b8860b','#7a3e8c','#1d6e8a','#a23a2a'];
+    const color = palette[Math.floor(Math.random() * palette.length)];
+
+    const { error } = await sb.from("folders").insert({
+        user_id: currentUser.id, name, color
+    });
+    if (error) {
+        if (error.code === "23505") toast("Folder name already exists", "error");
+        else toast(error.message, "error");
+        return;
+    }
+    input.value = "";
+    toast("Folder created", "success");
+    loadFolders();
+}
+
+function updateFolderHeading() {
+    const h = document.getElementById("folderHeading");
+    if (activeFolderId === null) h.textContent = "All recordings";
+    else if (activeFolderId === "unfiled") h.textContent = "Unfiled";
+    else {
+        const f = folders.find(x => x.id === activeFolderId);
+        h.textContent = f ? f.name : "Folder";
+    }
+}
+
+// ====================================================================
+// UPLOAD with TUS resumable upload
+// ====================================================================
+const dropzone   = document.getElementById("dropzone");
+const fileInput  = document.getElementById("fileInput");
+const uploadList = document.getElementById("uploadList");
+
+dropzone.addEventListener("click",     () => fileInput.click());
+dropzone.addEventListener("dragover",  e => { e.preventDefault(); dropzone.classList.add("drag"); });
+dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag"));
+dropzone.addEventListener("drop", e => {
+    e.preventDefault(); dropzone.classList.remove("drag");
+    handleFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener("change", e => handleFiles(e.target.files));
+
+async function handleFiles(files) {
+    for (const file of files) await uploadOne(file);
+    fileInput.value = "";
+}
+
+async function uploadOne(file) {
+    const id = crypto.randomUUID();
+    const safeName = file.name.replace(/[^\w.\-]/g, "_");
+    const objectPath = `${currentUser.id}/${id}-${safeName}`;
+
+    const itemEl = document.createElement("div");
+    itemEl.className = "upload-item";
+    itemEl.innerHTML = `
+        <div class="top">
+            <span class="name">${escapeHTML(file.name)}</span>
+            <span class="pct">0%</span>
+        </div>
+        <div class="upload-bar"></div>
+        <div class="speed">Preparing…</div>
+    `;
+    uploadList.appendChild(itemEl);
+    const pctEl = itemEl.querySelector(".pct");
+    const barEl = itemEl.querySelector(".upload-bar");
+    const spdEl = itemEl.querySelector(".speed");
+
+    const startTime = Date.now();
+    let lastSent = 0;
+    let lastTime = startTime;
+
+    try {
+        // ---- Use Supabase Storage TUS-resumable upload via direct fetch ----
+        // Supabase Storage supports TUS protocol natively at /upload/resumable.
+        // We use the `tus-js-client` from CDN for proper resumable behavior.
+        await tusUpload({
+            file, objectPath,
+            onProgress: (sent, total) => {
+                const pct = total > 0 ? Math.round((sent / total) * 100) : 0;
+                pctEl.textContent = pct + "%";
+                barEl.style.setProperty("--p", pct + "%");
+
+                const now = Date.now();
+                const dt = (now - lastTime) / 1000;
+                if (dt > 0.4) {
+                    const bytesPerSec = (sent - lastSent) / dt;
+                    const remaining = total - sent;
+                    const eta = bytesPerSec > 0 ? Math.round(remaining / bytesPerSec) : 0;
+                    spdEl.textContent =
+                        `${formatBytes(bytesPerSec)}/s · ${formatBytes(sent)} of ${formatBytes(total)}` +
+                        (eta > 0 && eta < 86400 ? ` · ${formatTimeShort(eta)} left` : "");
+                    lastSent = sent;
+                    lastTime = now;
+                }
+            }
+        });
+
+        spdEl.textContent = "Uploaded ✓";
+
+        // ---- Insert job row ----
+        const { error: insErr } = await sb.from("jobs").insert({
+            id,
+            user_id:         currentUser.id,
+            folder_id:       (activeFolderId && activeFolderId !== "unfiled") ? activeFolderId : null,
+            filename:        file.name,
+            title:           file.name.replace(/\.[^.]+$/, ""),
+            file_path:       objectPath,
+            file_size_bytes: file.size,
+            status:          "pending",
+            progress:        0
+        });
+        if (insErr) throw insErr;
+
+        toast(`Queued: ${file.name}`, "success");
+        setTimeout(() => itemEl.remove(), 1500);
+
+    } catch (err) {
+        console.error(err);
+        itemEl.style.borderColor = "var(--error)";
+        pctEl.textContent = "ERR";
+        pctEl.style.color = "var(--error)";
+        spdEl.textContent = err.message || "Upload failed";
+        toast(`Upload failed: ${err.message}`, "error");
+    }
+}
+
+// --------------------------------------------------------------------
+// TUS resumable upload to Supabase Storage
+// Supabase exposes TUS at /storage/v1/upload/resumable
+// --------------------------------------------------------------------
+let tusModule = null;
+async function getTus() {
+    if (tusModule) return tusModule;
+    tusModule = await import("https://esm.sh/tus-js-client@4.1.0");
+    return tusModule;
+}
+
+async function tusUpload({ file, objectPath, onProgress }) {
+    const tus = await getTus();
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) throw new Error("Not signed in");
+
+    return new Promise((resolve, reject) => {
+        const upload = new tus.Upload(file, {
+            endpoint: `${SUPABASE_URL}/storage/v1/upload/resumable`,
+            retryDelays: [0, 1000, 3000, 5000, 10000, 20000],
+            headers: {
+                authorization: `Bearer ${session.access_token}`,
+                'x-upsert':     'true',  // overwrite if same path (allows resume)
+            },
+            uploadDataDuringCreation: true,
+            removeFingerprintOnSuccess: true,
+            metadata: {
+                bucketName:   STORAGE_BUCKET,
+                objectName:   objectPath,
+                contentType:  file.type || 'audio/mpeg',
+                cacheControl: '3600',
+            },
+            chunkSize: 6 * 1024 * 1024,  // 6 MB chunks (Supabase requirement)
+            onError: (err) => reject(err),
+            onProgress: (sent, total) => onProgress?.(sent, total),
+            onSuccess: () => resolve(),
+        });
+
+        // Resume if there's a previous upload of this same file
+        upload.findPreviousUploads().then(prev => {
+            if (prev.length) upload.resumeFromPreviousUpload(prev[0]);
+            upload.start();
+        });
+    });
+}
+
+// ====================================================================
+// JOBS LIST
+// ====================================================================
+let allJobs = [];
+let activeFilter = "all";
+let searchQuery = "";
+let selectedJobId = null;
+
+async function loadJobs() {
+    const { data, error } = await sb
+        .from("jobs")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(1000);
+    if (error) { toast(error.message, "error"); return; }
+    allJobs = data || [];
+    renderJobs();
+    renderFolders();   // refresh counts
+}
+
+function renderJobs() {
+    const list = document.getElementById("jobsList");
+    let filtered = allJobs;
+
+    // Folder filter
+    if (activeFolderId === "unfiled") filtered = filtered.filter(j => !j.folder_id);
+    else if (activeFolderId !== null) filtered = filtered.filter(j => j.folder_id === activeFolderId);
+
+    // Status filter
+    const ACTIVE = ["pending","analyzing","chunking","transcribing","stitching"];
+    if (activeFilter === "active") filtered = filtered.filter(j => ACTIVE.includes(j.status));
+    else if (activeFilter !== "all") filtered = filtered.filter(j => j.status === activeFilter);
+
+    // Search
+    if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        filtered = filtered.filter(j =>
+            (j.filename   || "").toLowerCase().includes(q) ||
+            (j.title      || "").toLowerCase().includes(q) ||
+            (j.transcript || "").toLowerCase().includes(q) ||
+            (j.notes      || "").toLowerCase().includes(q) ||
+            (j.tags || []).some(t => t.toLowerCase().includes(q))
+        );
+    }
+
+    document.getElementById("filteredCount").textContent = filtered.length;
+
+    if (!filtered.length) {
+        list.innerHTML = `<div class="empty">
+            <h3>${searchQuery ? "No matches" : "Nothing here"}</h3>
+            <p>${searchQuery ? "Try a different term." : "Drop audio above to start."}</p>
+        </div>`;
+        return;
+    }
+
+    list.innerHTML = filtered.map(j => renderJobRow(j, searchQuery)).join("");
+
+    list.querySelectorAll(".job-row").forEach(el => {
+        el.onclick = () => {
+            selectedJobId = el.dataset.id;
+            list.querySelectorAll(".job-row").forEach(x => x.classList.toggle("selected", x === el));
+            openDetail(el.dataset.id);
+        };
+        if (el.dataset.id === selectedJobId) el.classList.add("selected");
+    });
+}
+
+function renderJobRow(j, q) {
+    const dt = new Date(j.created_at).toLocaleString("en-US", {
+        month:"short", day:"numeric", hour:"numeric", minute:"2-digit"
+    });
+    const sizeMB = (j.file_size_bytes / 1024 / 1024).toFixed(1);
+    const dur = j.duration_sec ? formatDuration(j.duration_sec) : "—";
+    const cost = j.cost_usd ? `$${Number(j.cost_usd).toFixed(3)}` : "—";
+
+    const isActive = ["pending","analyzing","chunking","transcribing","stitching"].includes(j.status);
+    const displayName = j.title || j.filename;
+
+    let snippet = "";
+    if (q && j.transcript) {
+        const idx = j.transcript.toLowerCase().indexOf(q.toLowerCase());
+        if (idx >= 0) {
+            const start = Math.max(0, idx - 50);
+            const end = Math.min(j.transcript.length, idx + q.length + 70);
+            const before = (start > 0 ? "…" : "") + j.transcript.slice(start, idx);
+            const match  = j.transcript.slice(idx, idx + q.length);
+            const after  = j.transcript.slice(idx + q.length, end) + (end < j.transcript.length ? "…" : "");
+            snippet = `<div class="match-snippet">${escapeHTML(before)}<mark>${escapeHTML(match)}</mark>${escapeHTML(after)}</div>`;
+        }
+    }
+    const tags = (j.tags || []).map(t => `<span class="tag">${escapeHTML(t)}</span>`).join("");
+
+    return `
+    <div class="job-row" data-id="${j.id}">
+        <div>
+            <div class="filename">${escapeHTML(displayName)}</div>
+            <div class="meta">
+                <span>${dt}</span>
+                <span>${sizeMB} MB</span>
+                <span>${dur}</span>
+                <span>${cost}</span>
+            </div>
+            ${tags ? `<div class="tag-list">${tags}</div>` : ""}
+            ${isActive && j.stage_message ? `<div class="stage-line">${escapeHTML(j.stage_message)}</div>` : ""}
+            ${snippet}
+        </div>
+        <div><span class="status-pill status-${j.status}">${j.status}</span></div>
+        ${isActive ? `<div class="progress-mini" style="--p:${j.progress || 0}%"></div>` : ""}
+    </div>`;
+}
+
+document.getElementById("searchInput").oninput = (e) => {
+    searchQuery = e.target.value;
+    renderJobs();
+};
+document.querySelectorAll(".filter-chip").forEach(b => {
+    b.onclick = () => {
+        activeFilter = b.dataset.filter;
+        document.querySelectorAll(".filter-chip").forEach(x => x.classList.toggle("active", x === b));
+        renderJobs();
+    };
+});
+
+// ====================================================================
+// DETAIL VIEW
+// ====================================================================
+let detailJob = null;
+let docMatches = [];
+let docMatchIdx = 0;
+
+let audioEl = null;
+let audioState = { playing: false, currentTime: 0, duration: 0, speed: 1 };
+
+async function openDetail(jobId) {
+    const { data: j, error } = await sb.from("jobs").select("*").eq("id", jobId).single();
+    if (error) { toast(error.message, "error"); return; }
+    detailJob = j;
+    cleanupAudio();
+    renderDetail();
+}
+
+function renderDetail() {
+    const j = detailJob;
+    const pane = document.getElementById("detailPane");
+    pane.classList.remove("empty");
+
+    if (!j) {
+        pane.classList.add("empty");
+        pane.innerHTML = `<p>Select a transcript to view, edit, and play.</p>`;
+        return;
+    }
+
+    const dt = new Date(j.created_at).toLocaleString();
+    const dur = j.duration_sec ? formatDuration(j.duration_sec) : "—";
+    const cost = j.cost_usd ? `$${Number(j.cost_usd).toFixed(4)}` : "—";
+
+    const folderName = j.folder_id ? (folders.find(f => f.id === j.folder_id)?.name || "—") : "Unfiled";
+
+    let html = `
+        <input class="title-edit" id="titleEdit" value="${escapeAttr(j.title || j.filename)}">
+        <div class="detail-meta">
+            <span>${escapeHTML(j.filename)}</span>
+            <span>${dt}</span>
+            <span>${dur}</span>
+            <span>${cost}</span>
+            <span class="status-pill status-${j.status}">${j.status}</span>
+            <span class="folder-select" id="folderSelect">📁 ${escapeHTML(folderName)}</span>
+        </div>`;
+
+    if (j.status === "completed" && j.transcript) {
+        const hasWords = j.transcript_json?.results?.channels?.[0]?.alternatives?.[0]?.words?.length > 0;
+
+        html += `
+            <div class="detail-actions">
+                <button class="btn ghost sm" id="copyTxt">Copy text</button>
+                <button class="btn ghost sm" id="dlTxt">.txt</button>
+                <button class="btn ghost sm" id="dlSrt">.srt</button>
+                <button class="btn ghost sm" id="dlJson">.json</button>
+                <button class="btn sm" id="saveBtn">Save changes</button>
+                <button class="btn danger sm" id="deleteJob">Delete</button>
+            </div>`;
+
+        // Audio player (only if audio file still exists in storage)
+        if (j.file_path) {
+            html += `
+            <div class="audio-bar" id="audioBar">
+                <button class="play-btn" id="playBtn">▶</button>
+                <span class="timecode" id="timecode">0:00 / ${formatDuration(j.duration_sec || 0)}</span>
+                <div class="scrub" id="scrub"><div class="scrub-fill" id="scrubFill"></div></div>
+                <button class="speed-btn" id="speedBtn">1×</button>
+            </div>`;
+        }
+
+        html += `
+            <div class="transcript-search">
+                <input type="text" id="txtSearch" placeholder="Search inside this transcript…">
+                <span class="match-count" id="matchCount">—</span>
+                <button class="nav-btn" id="prevMatch">↑</button>
+                <button class="nav-btn" id="nextMatch">↓</button>
+            </div>
+            <div class="transcript" id="transcriptBox">${
+                hasWords
+                    ? renderTranscriptWords(j.transcript_json.results.channels[0].alternatives[0].words)
+                    : escapeHTML(j.transcript)
+            }</div>
+
+            <div class="meta-edit">
+                <div class="field">
+                    <label>Tags</label>
+                    <div class="tag-input-row" id="tagInputRow">
+                        ${(j.tags || []).map(t => `<span class="tag" data-tag="${escapeAttr(t)}">${escapeHTML(t)} ×</span>`).join("")}
+                        <input type="text" id="tagInput" placeholder="Add tag, press Enter">
+                    </div>
+                </div>
+                <div class="field">
+                    <label>Notes</label>
+                    <textarea id="notesEdit" placeholder="Personal notes about this transcript…">${escapeHTML(j.notes || "")}</textarea>
+                </div>
+            </div>`;
+    } else if (j.status === "failed") {
+        html += `
+            <div class="detail-actions">
+                <button class="btn ghost sm" id="retryJob">Retry</button>
+                <button class="btn danger sm" id="deleteJob">Delete</button>
+            </div>
+            <div class="empty-detail">
+                <strong>Failed:</strong> ${escapeHTML(j.error_message || "Unknown error")}
+            </div>`;
+    } else {
+        html += `
+            <div class="empty-detail">
+                <p style="font-size:18px; font-style: italic; margin-bottom: 12px">${escapeHTML(j.stage_message || "Queued, waiting for worker…")}</p>
+                <p>Status: <strong>${j.status}</strong> · ${j.progress || 0}% complete</p>
+                ${j.chunk_count > 0 ? `<p style="margin-top: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--accent);">${j.chunks_done} / ${j.chunk_count} chunks</p>` : ""}
+                <p style="margin-top: 8px; font-size: 13px;">Auto-refreshes.</p>
+            </div>`;
+    }
+
+    pane.innerHTML = html;
+    wireDetailActions();
+}
+
+// Render transcript with each word as a <span class="word"> with data-start/data-end
+// for click-to-play and karaoke-style highlighting during playback.
+function renderTranscriptWords(words) {
+    return words.map((w, i) => {
+        const text = w.punctuated_word || w.word;
+        return `<span class="word" data-i="${i}" data-start="${w.start}" data-end="${w.end}">${escapeHTML(text)}</span>`;
+    }).join(" ");
+}
+
+function wireDetailActions() {
+    const j = detailJob;
+    if (!j) return;
+
+    document.getElementById("copyTxt")?.addEventListener("click", () => {
+        navigator.clipboard.writeText(j.transcript);
+        toast("Copied to clipboard", "success");
+    });
+    document.getElementById("dlTxt")?.addEventListener("click", () =>
+        download(j.transcript, baseName(j) + ".txt", "text/plain"));
+    document.getElementById("dlSrt")?.addEventListener("click", () =>
+        download(j.srt_content || "", baseName(j) + ".srt", "text/plain"));
+    document.getElementById("dlJson")?.addEventListener("click", () =>
+        download(JSON.stringify(j.transcript_json, null, 2), baseName(j) + ".json", "application/json"));
+
+    document.getElementById("retryJob")?.addEventListener("click", async () => {
+        await sb.from("jobs").update({ status: "pending", progress: 0, error_message: null, stage_message: null }).eq("id", j.id);
+        toast("Re-queued", "success");
+    });
+    document.getElementById("deleteJob")?.addEventListener("click", async () => {
+        if (!confirm("Delete this job and its transcript?")) return;
+        if (j.file_path) await sb.storage.from(STORAGE_BUCKET).remove([j.file_path]).catch(() => {});
+        await sb.from("jobs").delete().eq("id", j.id);
+        toast("Deleted");
+        detailJob = null;
+        selectedJobId = null;
+        cleanupAudio();
+        renderDetail();
+        loadJobs(); loadStats();
+    });
+
+    // Tag editor
+    const tagInput = document.getElementById("tagInput");
+    if (tagInput) {
+        tagInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && tagInput.value.trim()) {
+                e.preventDefault();
+                const t = tagInput.value.trim().toLowerCase();
+                if (!detailJob.tags) detailJob.tags = [];
+                if (!detailJob.tags.includes(t)) {
+                    detailJob.tags.push(t);
+                    renderDetail();
+                    setTimeout(() => document.getElementById("tagInput")?.focus(), 0);
+                }
+            }
+        });
+        document.querySelectorAll("#tagInputRow .tag").forEach(el => {
+            el.onclick = () => {
+                detailJob.tags = (detailJob.tags || []).filter(t => t !== el.dataset.tag);
+                renderDetail();
+            };
+        });
+    }
+
+    // Save
+    document.getElementById("saveBtn")?.addEventListener("click", async () => {
+        const title = document.getElementById("titleEdit").value.trim();
+        const notes = document.getElementById("notesEdit").value;
+        const tags  = detailJob.tags || [];
+        const { error } = await sb.from("jobs")
+            .update({ title, notes, tags })
+            .eq("id", j.id);
+        if (error) return toast(error.message, "error");
+        detailJob.title = title;
+        detailJob.notes = notes;
+        toast("Saved", "success");
+        loadJobs();
+    });
+
+    // Folder selector
+    const folderSelect = document.getElementById("folderSelect");
+    if (folderSelect) {
+        folderSelect.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const existing = folderSelect.querySelector(".folder-popup");
+            if (existing) { existing.remove(); return; }
+
+            const popup = document.createElement("div");
+            popup.className = "folder-popup";
+            let html = `<div class="item" data-fid="">— Unfiled —</div>`;
+            folders.forEach(f => {
+                html += `<div class="item" data-fid="${f.id}">${escapeHTML(f.name)}</div>`;
+            });
+            popup.innerHTML = html;
+            folderSelect.appendChild(popup);
+
+            popup.querySelectorAll(".item").forEach(it => {
+                it.onclick = async (ev) => {
+                    ev.stopPropagation();
+                    const fid = it.dataset.fid || null;
+                    const { error } = await sb.from("jobs")
+                        .update({ folder_id: fid })
+                        .eq("id", j.id);
+                    if (error) return toast(error.message, "error");
+                    detailJob.folder_id = fid;
+                    toast("Moved", "success");
+                    renderDetail();
+                    loadJobs();
+                };
+            });
+
+            // Close on outside click
+            const closer = (ev) => {
+                if (!popup.contains(ev.target)) {
+                    popup.remove();
+                    document.removeEventListener("click", closer);
+                }
+            };
+            setTimeout(() => document.addEventListener("click", closer), 0);
+        });
+    }
+
+    // In-doc search
+    const txtSearch = document.getElementById("txtSearch");
+    if (txtSearch) {
+        txtSearch.addEventListener("input", () => updateInDocSearch(txtSearch.value));
+        document.getElementById("prevMatch").onclick = () => navigateMatch(-1);
+        document.getElementById("nextMatch").onclick = () => navigateMatch(1);
+        if (searchQuery) {
+            txtSearch.value = searchQuery;
+            updateInDocSearch(searchQuery);
+        }
+    }
+
+    // Word click → seek audio
+    document.querySelectorAll(".transcript .word").forEach(span => {
+        span.onclick = () => {
+            const start = parseFloat(span.dataset.start);
+            if (audioEl && !isNaN(start)) {
+                audioEl.currentTime = start;
+                if (!audioState.playing) audioEl.play();
+            }
+        };
+    });
+
+    // Audio bar
+    if (j.file_path && j.status === "completed") {
+        wireAudioPlayer();
+    }
+}
+
+// ----- Audio player -----
+async function wireAudioPlayer() {
+    const j = detailJob;
+    const playBtn = document.getElementById("playBtn");
+    if (!playBtn) return;
+
+    // Get a signed URL (private bucket)
+    const { data, error } = await sb.storage
+        .from(STORAGE_BUCKET)
+        .createSignedUrl(j.file_path, 3600);
+    if (error) {
+        // Audio file may have been auto-deleted after the cleanup window
+        document.getElementById("audioBar").style.display = "none";
+        return;
+    }
+
+    audioEl = new Audio(data.signedUrl);
+    audioEl.preload = "metadata";
+
+    const tcEl = document.getElementById("timecode");
+    const fillEl = document.getElementById("scrubFill");
+    const scrubEl = document.getElementById("scrub");
+    const speedBtn = document.getElementById("speedBtn");
+
+    audioEl.onloadedmetadata = () => {
+        audioState.duration = audioEl.duration;
+        updateTimecode();
+    };
+    audioEl.ontimeupdate = () => {
+        audioState.currentTime = audioEl.currentTime;
+        updateTimecode();
+        // Karaoke highlight
+        const words = document.querySelectorAll(".transcript .word");
+        let activeIdx = -1;
+        for (let i = 0; i < words.length; i++) {
+            const start = parseFloat(words[i].dataset.start);
+            const end = parseFloat(words[i].dataset.end);
+            if (audioEl.currentTime >= start && audioEl.currentTime <= end) {
+                activeIdx = i; break;
+            }
+        }
+        words.forEach((w, i) => w.classList.toggle("playing", i === activeIdx));
+    };
+    audioEl.onended = () => {
+        audioState.playing = false;
+        playBtn.textContent = "▶";
+        document.querySelectorAll(".transcript .word.playing").forEach(w => w.classList.remove("playing"));
+    };
+
+    playBtn.onclick = () => {
+        if (audioState.playing) {
+            audioEl.pause();
+            audioState.playing = false;
+            playBtn.textContent = "▶";
+        } else {
+            audioEl.play();
+            audioState.playing = true;
+            playBtn.textContent = "▮▮";
+        }
+    };
+
+    scrubEl.onclick = (e) => {
+        const rect = scrubEl.getBoundingClientRect();
+        const pct = (e.clientX - rect.left) / rect.width;
+        audioEl.currentTime = pct * audioState.duration;
+    };
+
+    const speeds = [1, 1.25, 1.5, 1.75, 2, 0.75];
+    let speedIdx = 0;
+    speedBtn.onclick = () => {
+        speedIdx = (speedIdx + 1) % speeds.length;
+        audioEl.playbackRate = speeds[speedIdx];
+        speedBtn.textContent = speeds[speedIdx] + "×";
+    };
+
+    function updateTimecode() {
+        tcEl.textContent = `${formatDuration(audioState.currentTime)} / ${formatDuration(audioState.duration)}`;
+        fillEl.style.width = audioState.duration ? `${(audioState.currentTime / audioState.duration) * 100}%` : "0%";
+    }
+}
+
+function cleanupAudio() {
+    if (audioEl) {
+        audioEl.pause();
+        audioEl.src = "";
+        audioEl = null;
+    }
+    audioState = { playing: false, currentTime: 0, duration: 0, speed: 1 };
+}
+
+// ----- In-doc search -----
+function updateInDocSearch(query) {
+    const box = document.getElementById("transcriptBox");
+    const j = detailJob;
+    docMatches = [];
+    docMatchIdx = 0;
+
+    if (!query || !j.transcript) {
+        // Restore original word view if available
+        const hasWords = j.transcript_json?.results?.channels?.[0]?.alternatives?.[0]?.words?.length > 0;
+        box.innerHTML = hasWords
+            ? renderTranscriptWords(j.transcript_json.results.channels[0].alternatives[0].words)
+            : escapeHTML(j.transcript);
+        document.getElementById("matchCount").textContent = "—";
+        wireWordClicks();
+        return;
+    }
+
+    // Find matches in plain text
+    const text = j.transcript;
+    const lower = text.toLowerCase();
+    const q = query.toLowerCase();
+    let idx = 0;
+    while ((idx = lower.indexOf(q, idx)) !== -1) {
+        docMatches.push(idx);
+        idx += q.length;
+    }
+
+    // Build highlighted plain-text view (loses word-click while searching, that's OK)
+    let html = "";
+    let pos = 0;
+    docMatches.forEach((mIdx, i) => {
+        html += escapeHTML(text.slice(pos, mIdx));
+        html += `<mark id="match-${i}" class="${i === 0 ? 'current' : ''}">${escapeHTML(text.slice(mIdx, mIdx + query.length))}</mark>`;
+        pos = mIdx + query.length;
+    });
+    html += escapeHTML(text.slice(pos));
+    box.innerHTML = html;
+
+    document.getElementById("matchCount").textContent =
+        docMatches.length ? `1 / ${docMatches.length}` : "0 matches";
+
+    if (docMatches.length) {
+        document.getElementById("match-0")?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+}
+
+function wireWordClicks() {
+    document.querySelectorAll(".transcript .word").forEach(span => {
+        span.onclick = () => {
+            const start = parseFloat(span.dataset.start);
+            if (audioEl && !isNaN(start)) {
+                audioEl.currentTime = start;
+                if (!audioState.playing) audioEl.play();
+            }
+        };
+    });
+}
+
+function navigateMatch(dir) {
+    if (!docMatches.length) return;
+    document.getElementById(`match-${docMatchIdx}`)?.classList.remove("current");
+    docMatchIdx = (docMatchIdx + dir + docMatches.length) % docMatches.length;
+    const next = document.getElementById(`match-${docMatchIdx}`);
+    next?.classList.add("current");
+    next?.scrollIntoView({ block: "center", behavior: "smooth" });
+    document.getElementById("matchCount").textContent =
+        `${docMatchIdx + 1} / ${docMatches.length}`;
+}
+
+// ====================================================================
+// REALTIME
+// ====================================================================
+function subscribeRealtime() {
+    sb.channel("jobs-changes")
+        .on("postgres_changes", { event: "*", schema: "public", table: "jobs" },
+            (payload) => {
+                loadJobs(); loadStats();
+                if (detailJob && payload.new && detailJob.id === payload.new.id) {
+                    const oldStatus = detailJob.status;
+                    detailJob = { ...detailJob, ...payload.new };
+                    if (oldStatus !== payload.new.status || (payload.new.status === "completed" && oldStatus !== "completed")) {
+                        renderDetail();
+                    }
+                }
+            })
+        .subscribe();
+
+    sb.channel("folders-changes")
+        .on("postgres_changes", { event: "*", schema: "public", table: "folders" },
+            () => loadFolders())
+        .subscribe();
+}
+
+// ====================================================================
+// STATS
+// ====================================================================
+async function loadStats() {
+    const { data, error } = await sb.from("jobs")
+        .select("file_size_bytes, duration_sec, cost_usd, status");
+    if (error) return;
+
+    const completed = data.filter(d => d.status === "completed");
+    const totalBytes = data.reduce((s, d) => s + (d.file_size_bytes || 0), 0);
+    const totalHours = completed.reduce((s, d) => s + (d.duration_sec || 0), 0) / 3600;
+    const totalCost  = completed.reduce((s, d) => s + Number(d.cost_usd || 0), 0);
+
+    document.getElementById("statFiles").innerHTML = `${data.length}`;
+    document.getElementById("statHours").innerHTML = `${totalHours.toFixed(1)}<span class="unit"> hr</span>`;
+    document.getElementById("statGB").innerHTML    = `${(totalBytes / 1073741824).toFixed(2)}<span class="unit"> GB</span>`;
+    document.getElementById("statCost").innerHTML  = `${totalCost.toFixed(2)}<span class="unit"> usd</span>`;
+}
+
+// ====================================================================
+// HELPERS
+// ====================================================================
+function formatDuration(sec) {
+    if (!sec || isNaN(sec)) return "0:00";
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = Math.floor(sec % 60);
+    if (h) return `${h}:${pad(m)}:${pad(s)}`;
+    return `${m}:${pad(s)}`;
+}
+function pad(n) { return String(n).padStart(2, "0"); }
+function formatBytes(n) {
+    if (n === 0) return "0 B";
+    const k = 1024, units = ["B","KB","MB","GB","TB"];
+    const i = Math.min(units.length-1, Math.floor(Math.log(n) / Math.log(k)));
+    return `${(n / Math.pow(k, i)).toFixed(i ? 1 : 0)} ${units[i]}`;
+}
+function formatTimeShort(sec) {
+    if (sec < 60) return `${sec}s`;
+    if (sec < 3600) return `${Math.round(sec / 60)}m`;
+    return `${(sec / 3600).toFixed(1)}h`;
+}
+function escapeHTML(s) {
+    return String(s ?? "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+function escapeAttr(s) { return escapeHTML(s).replace(/"/g, "&quot;"); }
+function baseName(j) {
+    return (j.title || j.filename || "transcript")
+        .replace(/\.[^.]+$/, "")
+        .replace(/[^\w\-]/g, "_");
+}
+function download(content, filename, type) {
+    const blob = new Blob([content], { type });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 100);
+}
+</script>
+</body>
+</html>

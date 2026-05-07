@@ -1,0 +1,27 @@
+# Secrets — NEVER commit these
+worker/.env
+frontend/config.js
+frontend/config.local.js
+*.pem
+*.key
+
+# Node
+node_modules/
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+
+# Local working files
+/tmp/
+.cache/

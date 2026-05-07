@@ -1,0 +1,19 @@
+{
+  "name": "transcribe-worker",
+  "version": "2.0.0",
+  "description": "Deepgram transcription worker with smart chunking + parallel processing",
+  "type": "module",
+  "main": "worker.js",
+  "scripts": {
+    "start": "node worker.js",
+    "dev": "node --watch worker.js"
+  },
+  "dependencies": {
+    "@deepgram/sdk": "^3.9.0",
+    "@supabase/supabase-js": "^2.45.0",
+    "dotenv": "^16.4.5"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

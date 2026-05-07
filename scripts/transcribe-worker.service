@@ -1,0 +1,21 @@
+[Unit]
+Description=Transcribe Worker (Deepgram + Supabase)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=transcribe
+WorkingDirectory=/opt/transcribe/worker
+EnvironmentFile=/opt/transcribe/worker/.env
+ExecStart=/usr/bin/node /opt/transcribe/worker/worker.js
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+# Resource limits
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
